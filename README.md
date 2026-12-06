@@ -1,5 +1,7 @@
 # Battleground Farmer
 
+<img src="Media/logo.png" alt="Battleground Farmer" width="160" align="right">
+
 A World of Warcraft **Forever** addon for farming the PvP set. It logs every battleground you play (honor, marks of honor, result, match length, queue) and turns your own numbers into an estimate: how many matches, of which battleground, and how many hours the gear you want still takes.
 
 ![Interface: 16001](https://img.shields.io/badge/Interface-16001-blue)
@@ -68,13 +70,18 @@ BattlegroundFarmer/
 ├── Model.lua                # honor and time per battleground x result x match length
 ├── Planner.lua              # owned gear, goals, matches per battleground by win rate
 ├── Report.lua               # summary, text report, slash commands
-└── UI.lua                   # window (Matches, Battlegrounds, Farm planner, Settings), minimap button
+├── UI.lua                   # window (Matches, Battlegrounds, Farm planner, Settings), minimap button
+└── Media/
+    ├── icon.tga             # addon icon (addon list, window header)
+    ├── minimap.tga          # round minimap button icon
+    └── logo.png             # logo for CurseForge and this page (not in the release zip)
 ```
 
 ## Credits
 
-- PvP gear item IDs and prices: WoW Forever build 1.60.1 data as listed by the [Dungeon Journal](https://www.curseforge.com/wow/addons/dungeonjournal) addon by Exehn and on [pvp.cptshooter.pl](https://pvp.cptshooter.pl).
+- PvP gear item IDs and prices: [Wowhead's WoW Forever database](https://www.wowhead.com/forever) (build 1.60.1), the PvP vendors and their items. The same prices are on [pvp.cptshooter.pl](https://pvp.cptshooter.pl).
 - Match history import from Battleground Map Forever.
+- Logo and icons: generated for this addon with Z-Image Turbo (Apache 2.0).
 
 ## License
 

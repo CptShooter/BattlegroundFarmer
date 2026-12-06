@@ -1,12 +1,15 @@
 -- Battleground Farmer - PvP gear data (WoW Forever)
--- Item IDs and prices of WoW Forever build 1.60.1 (Wowhead), as listed by the
--- Dungeon Journal addon by Exehn (PVP_HONOR) and on pvp.cptshooter.pl. Thanks!
+-- From Wowhead's WoW Forever database (wowhead.com/forever, build 1.60.1):
+--   rare pieces, prices and seals: vendors Captain Dirgehammer (Alliance, NPC 12777) and Lady Palanseer (Horde, NPC 12792);
+--   epic pieces: the "Premier <rank>'s <set> <piece>" items, paired with the rare piece by class, slot and set name;
+--   rank rewards and Rank 14 weapons: their items and vendor prices.
+--
 --   sets[faction][class] = { { set name, { slot, rare item, epic item }, ... }, ... }
 --     slot = inventory slot (1 head, 3 shoulders, 5 chest, 6 waist, 7 legs, 8 feet, 9 wrist, 10 hands);
 --     the epic item is the rare one plus that slot's seal.
 --   slotCost[slot] = { honor, mark item, marks }   (the rare piece)
 --   seals[slot]    = { seal item, rank needed, honor } (the epic upgrade)
---   ranks[faction][rank] = { { item, honor, mark item, marks }, ... } (rank rewards)
+--   ranks[faction][rank] = { { item, honor, mark item, marks }, ... } (rank rewards: 2 trinket, 3 cloak, 4 necklace)
 --   weapons[faction] = { { item, honor, mark item, marks }, ... } (Rank 14)
 local ADDON, ns = ...
 
@@ -93,24 +96,14 @@ ns.GEAR = {
 
     ranks = {
         Alliance = {
-            [1] = { { 272694 } },
             [2] = { { 274445, 5250 } },
             [3] = { { 272698, 4500, 20559, 10 }, { 272699, 4500, 20559, 10 } },
             [4] = { { 274969, 7500, 274895, 10 } },
-            [5] = { { 18839 }, { 18841 } },
-            [6] = { { 272695 } },
-            [7] = { { 18606 } },
-            [11] = { { 18241 }, { 18242 }, { 18244 }, { 18243 } },
         },
         Horde = {
-            [1] = { { 272449 } },
             [2] = { { 274444, 5250 } },
             [3] = { { 272578, 4500, 20559, 10 }, { 272589, 4500, 20559, 10 } },
             [4] = { { 274968, 7500, 274895, 10 } },
-            [5] = { { 18839 }, { 18841 } },
-            [6] = { { 272450 } },
-            [7] = { { 18607 } },
-            [11] = { { 18245 }, { 18246 }, { 18247 }, { 18248 } },
         },
     },
 
@@ -118,5 +111,6 @@ ns.GEAR = {
         Alliance = { { 272693, 12000, 274895, 10 }, { 272838, 10500, 274895, 10 }, { 272839, 12000, 274895, 10 }, { 272840, 22500, 20560, 20 }, { 272841, 12000, 274895, 10 }, { 272842, 12000, 274895, 10 }, { 272843, 12000, 274895, 10 }, { 272844, 12000, 274895, 10 }, { 272845, 12000, 274895, 10 }, { 272846, 12000, 274895, 10 }, { 272847, 12000, 274895, 10 }, { 272848, 22500, 20560, 20 }, { 272849, 22500, 20560, 20 }, { 272850, 22500, 20560, 20 }, { 272851, 22500, 20560, 20 }, { 272856, 12000, 274895, 10 }, { 272857, 12000, 274895, 10 }, { 272858, 22500, 20560, 20 }, { 272859, 12000, 274895, 10 }, { 278157, 10500, 274895, 10 }, { 278158, 10500, 274895, 10 }, { 278468, 10500, 274895, 10 } },
         Horde = { { 272452, 12000, 274895, 10 }, { 272591, 10500, 274895, 10 }, { 272592, 12000, 274895, 10 }, { 272593, 22500, 20560, 20 }, { 272594, 12000, 274895, 10 }, { 272595, 12000, 274895, 10 }, { 272596, 12000, 274895, 10 }, { 272597, 12000, 274895, 10 }, { 272598, 12000, 274895, 10 }, { 272599, 12000, 274895, 10 }, { 272600, 12000, 274895, 10 }, { 272601, 22500, 20560, 20 }, { 272602, 22500, 20560, 20 }, { 272603, 22500, 20560, 20 }, { 272604, 22500, 20560, 20 }, { 272681, 12000, 274895, 10 }, { 272682, 22500, 20560, 20 }, { 272683, 12000, 274895, 10 }, { 272684, 12000, 274895, 10 }, { 272685, 10500, 274895, 10 }, { 272686, 10500, 274895, 10 }, { 278469, 10500, 274895, 10 } },
     },
+
     marks = { 20558, 20559, 274895, 20560 },
 }

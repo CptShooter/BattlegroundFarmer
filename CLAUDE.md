@@ -25,7 +25,21 @@ WoW Forever (`_forever_`, Interface 16001) runs on the modern client, so the mod
 
 ## Hardcoded data
 
-`Gear.lua`: sets per faction and class, piece prices (honor + marks), seals (epic upgrades, rank + honor), rank rewards, Rank 14 weapons. Taken from the Dungeon Journal addon's `FDJ.PVP_HONOR` (WoW Forever build 1.60.1). **Update it when the PvP vendors change.**
+`Gear.lua`: sets per faction and class, piece prices (honor + marks), seals (epic upgrades, rank + honor), rank rewards (2 trinket, 3 cloak, 4 necklace), Rank 14 weapons. Taken from Wowhead's WoW Forever database (build 1.60.1). **Update it when the PvP vendors change.**
+
+How it was built (Wowhead, in a browser: plain `curl` of the HTML pages is blocked, `item=<id>&xml` works):
+
+- **Rare pieces, prices, seals**: the `sells` listview (`g_listviews.sells.data`, cost `[[money, [[1792, honor]], [[mark item, marks]]]]`) of Captain Dirgehammer (Alliance, `npc=12777`) and Lady Palanseer (Horde, `npc=12792`): 120 rare pieces each (15 sets × 8 slots) plus the 8 seals. Every class pays the same per slot.
+- **Epic pieces**: `forever/items/name:Premier/quality:4` lists them all. Named `Premier <rank>'s <set word> <piece>`; paired with the rare `Premier <set word> <piece>` by class (`reqclass`), slot and set word (set words differ between factions).
+- **Seal ranks**: from the seal tooltips ("Requires Knight-Captain / Legionnaire (Rank 8)"), and the rank titles in the epic names agree: 8 Legionnaire / Knight-Captain (wrist, waist), 9 Centurion / Knight-Champion (feet), 10 Champion / Lieutenant Commander (hands), 12 General / Marshal (shoulders, legs), 13 Warlord / Field Marshal (head, chest).
+- **Weapons**: Captain O'Neal (`npc=12782`) for the Alliance; prices by type: two-hand 22,500 + 20 AV marks, one-hand and ranged 12,000 + 10 Darkspear marks, shield and off-hand 10,500 + 10 Darkspear marks.
+
+## Icons (`Media/`)
+
+The addon uses its own art, no Blizzard icons for itself (game icons only stand for game things: honor, marks, items).
+
+- `logo.png` (512 px, CurseForge and README; left out of the release zip in `.pkgmeta`), `icon.tga` (128 px, TOC `IconTexture` and window header), `minimap.tga` (64 px, round with transparent corners). TGA is 32-bit uncompressed (Pillow), sizes are powers of 2.
+- Generated locally with ComfyUI and Z-Image Turbo (Apache 2.0, `comfy.py` from the Pyxis repo), 1024 × 1024, seed 662033135, then cropped to drop the rounded corners. Prompt: "Square fantasy MMORPG inventory icon, detailed painterly style with visible brush strokes and rich texture, like an oil painting: a sheaf of golden wheat bound with a red cloth, crossed by two steel swords behind it, glowing warm rim light, deep crimson and dark brown background with smoke. Bold shapes readable at small size, centered, the objects fill the whole frame edge to edge. Original design, no text, no letters, no logos, no faction symbols, no border, no frame."
 
 ## The estimate model (`Model.lua`)
 
@@ -47,7 +61,7 @@ There is no Lua interpreter on the dev machine. Before a release: check syntax a
 2. Commit as `vX.Y.Z: short summary`.
 3. Tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` runs the BigWigs packager: it writes the version into the TOC (`@project-version@`), builds the zip (`.pkgmeta` leaves out dev files) and uploads it to CurseForge and GitHub Releases.
 
-Needs: the `CF_API_KEY` repository secret and `## X-Curse-Project-ID` in the TOC (from the CurseForge project page).
+Needs: the `CF_API_KEY` repository secret (a CurseForge API token) and `## X-Curse-Project-ID: 1856277` in the TOC (the CurseForge project).
 
 ## File structure
 

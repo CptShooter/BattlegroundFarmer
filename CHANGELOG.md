@@ -2,7 +2,7 @@
 
 All notable changes to this project. Dates in YYYY-MM-DD.
 
-## [1.2.0] — 2026-12-06
+## [1.0.0] — 2026-12-06
 
 First public release.
 
@@ -18,3 +18,4 @@ First public release.
 - **Estimate model**: honor and length per battleground and result, leaning on your other matches while a battleground has few of its own.
 - **Report to copy** (`/bgf report`) with CSV sections: per battleground, every match, the model, every win rate, the farm plan.
 - One-time import of Battleground Map Forever's match history.
+- Own logo and icons: addon list, minimap button, window header.

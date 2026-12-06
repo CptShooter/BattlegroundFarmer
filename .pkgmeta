@@ -7,3 +7,4 @@ ignore:
     - CLAUDE.md
     - .gitignore
     - .github
+    - Media/logo.png

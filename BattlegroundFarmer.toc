@@ -5,10 +5,11 @@
 ## Version: @project-version@
 ## OptionalDeps: BattlegroundMapForever
 ## SavedVariablesPerCharacter: BattlegroundFarmerDB
-## IconTexture: Interface\Icons\INV_BannerPVP_02
+## IconTexture: Interface\AddOns\BattlegroundFarmer\Media\icon
 ## X-License: MIT
 ## X-Category: PvP
 ## DefaultState: Enabled
+## X-Curse-Project-ID: 1856277
 Core.lua
 Gear.lua
 Model.lua
