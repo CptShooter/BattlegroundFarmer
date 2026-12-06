@@ -348,10 +348,9 @@ function ns.PlanLines()
             sc.p and (math.floor(sc.p * 100 + 0.5) .. "% won") or ("your rate, ~" .. math.floor(M.wrAll * 100 + 0.5) .. "%"),
             f.matches, Hours(f.sec), FarmParts(f)))
     end
-    add(string.format("model: %d matches (%d honor measured), your win rate %s, marks %s per win / %s per loss (%s)",
+    add(string.format("model: %d matches (%d honor measured), your win rate %s, marks %s per win / %s per loss (settings)",
         M.n, M.all.measuredN, M.wrRaw and (math.floor(M.wrRaw * 100 + 0.5) .. "%") or "none yet",
-        string.format("%.1f", M.marksR.W), string.format("%.1f", M.marksR.L),
-        M.marksSrc.W == "counted" and M.marksSrc.L == "counted" and "counted" or "from the settings until counted"))
+        tostring(M.marksR.W), tostring(M.marksR.L)))
     if p.rankNeed > 0 then
         add(string.format("rank needed for the chosen upgrades/weapons: %d (your rank: %s)", p.rankNeed, p.rank and tostring(p.rank) or "unknown"))
     end

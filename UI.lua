@@ -399,12 +399,8 @@ local function MatchHonorText(m)
 end
 
 local function MarksIcons(m)
-    if type(m.marks) ~= "table" then return "" end
-    local parts = {}
-    for _, bg in ipairs(ns.BG_ORDER) do
-        if (m.marks[bg] or 0) > 0 then parts[#parts + 1] = m.marks[bg] .. " " .. MarkIcon(bg, 12) end
-    end
-    return table.concat(parts, " ")
+    local bg, n = ns.MatchMarks(m)
+    return (n and n > 0) and (n .. " " .. MarkIcon(bg, 12)) or ""
 end
 
 local function MatchTooltip(self)
@@ -958,8 +954,7 @@ end
 local function HowText(p)
     local M = p.model
     return string.format("From your %d won or lost matches (%d with honor measured by the addon). Honor depends on the battleground, the result and how long the match runs: the Battlegrounds tab shows each one.\n\nMarks come first: each battleground gives only its own (%s per win, %s per loss, %s). The honor of those matches counts; the rest is farmed in %s, where honor comes fastest at this win rate (or the one set in Settings).\n\nTimes include %s inside before and after each match and %s.",
-        M.n, M.all.measuredN, Dec(M.marksR.W), Dec(M.marksR.L),
-        (M.marksSrc.W == "counted" and M.marksSrc.L == "counted") and "as counted" or "from the settings until counted",
+        M.n, M.all.measuredN, Dec(M.marksR.W), Dec(M.marksR.L), "set in Settings",
         BG_NAMES[p.fill] or p.fill, Clock(M.over),
         M.queueAll and ("your average queue of " .. Clock(M.queueAll)) or "no queue (not known yet)")
 end
@@ -1321,8 +1316,7 @@ local function RefreshBattlegrounds(page)
     lines[#lines + 1] = string.format("Time per match = match length + %s inside before and after it%s + %s.  Marks: %s per win, %s per loss (%s).",
         Clock(M.over), M.overKnown and "" or " (assumed)",
         M.queueAll and ("your average queue " .. Clock(M.queueAll)) or "queue (not known yet, counted as 0)",
-        Dec(M.marksR.W), Dec(M.marksR.L),
-        (M.marksSrc.W == "counted" and M.marksSrc.L == "counted") and "as counted" or "from the settings until counted")
+        Dec(M.marksR.W), Dec(M.marksR.L), "set in Settings")
     if M.all.splitN > 0 then
         local a = M.all
         lines[#lines + 1] = string.format("Measured matches split their honor: %s per minute during the match (kills, objectives); at the end %s for a win, %s for a loss.",
@@ -1380,7 +1374,7 @@ local function BuildSettings(page)
     help:SetPoint("TOPLEFT", 0, -276)
     help:SetWidth(390)
     help:SetWordWrap(true)
-    help:SetText("Auto: the battleground with the most honor per hour at the chosen win rate (see the Battlegrounds tab). Marks always come from the battleground that gives them, so those matches are planned first. The marks per win / loss above count until the addon has counted your real marks in 2 wins and 2 losses.")
+    help:SetText("Auto: the battleground with the most honor per hour at the chosen win rate (see the Battlegrounds tab). Marks always come from the battleground that gives them, so those matches are planned first. The marks per win / loss above are used for every match, the logged ones too.")
 
     Section(page, "Data", 440, 0, 392)
     local b1 = Button(page, "Import from Battleground Map Forever", 300, 24, function()

@@ -76,7 +76,6 @@ function ns.Model()
     end
     local samples = {}
     local overSum, overN = 0, 0
-    local marks = { W = { sum = 0, n = 0 }, L = { sum = 0, n = 0 } }
     for _, m in ipairs(ns.DB.matches) do
         local s = Sample(m)
         if s then
@@ -85,10 +84,6 @@ function ns.Model()
             Add(byR[s.r], s)
             Add(byB[s.bg], s)
             Add(cell[s.bg][s.r], s)
-            if m.marksTracked then
-                local got = type(m.marks) == "table" and m.marks[s.bg] or 0
-                marks[s.r].sum, marks[s.r].n = marks[s.r].sum + got, marks[s.r].n + 1
-            end
         end
         if not m.excluded and m.inBgSec and m.matchSec then
             local over = m.inBgSec - m.matchSec
@@ -136,16 +131,8 @@ function ns.Model()
         M.wrB[bg] = Shrink(c.W.n, c.W.n + c.L.n, M.wrAll)
     end
 
-    -- marks per win / loss: counted ones after PRIOR matches, else the settings
-    M.marksR, M.marksSrc, M.marksCounted = {}, {}, marks.W.n + marks.L.n
-    for _, r in ipairs(RESULTS) do
-        local k = marks[r]
-        if k.n >= PRIOR then
-            M.marksR[r], M.marksSrc[r] = k.sum / k.n, "counted"
-        else
-            M.marksR[r], M.marksSrc[r] = (r == "W" and S.marksWin or S.marksLoss), "settings"
-        end
-    end
+    -- marks per win / loss: fixed, from the settings (WoW Forever: 3 / 1)
+    M.marksR = { W = S.marksWin, L = S.marksLoss }
 
     -- the estimate of every battleground and result; "all" = any battleground
     M.est = { all = {} }

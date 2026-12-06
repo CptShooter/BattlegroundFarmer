@@ -2,6 +2,15 @@
 
 All notable changes to this project. Dates in YYYY-MM-DD.
 
+## [1.0.1] — 2026-12-07
+
+### Fixed
+- **Queue time** was not recorded: the addon missed the queue popping. It now reads at least 3 slots every 2 seconds and keeps when you started waiting apart from the slots, so a slot read as free on the way in can't lose it. The queue runs from joining (the earliest queue still waiting) or leaving the last battleground, whichever was later, to entering the next one.
+- **Marks per match** could be the whole bag of every battleground's marks (counted from bag changes, which jump at loading screens). Marks now follow the result: a win gives 3 of the battleground's mark, a loss 1 (Settings), for every match, the logged ones too.
+
+### Added
+- `/bgf debug` lists the last queue states the client reported and the queue time each match got.
+
 ## [1.0.0] — 2026-12-06
 
 First public release.

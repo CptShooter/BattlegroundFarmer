@@ -16,10 +16,11 @@ WoW Forever (`_forever_`, Interface 16001) runs on the modern client, so the mod
 
 - **Secret values**: the client can hide values from addons (`issecretvalue`). Every value read from the game goes through `ns.Plain` / `ns.Num` / `ns.Str` and every API call through `pcall`.
 - **Honor is a currency**: ID 1792 on WoW Forever, but the addon finds it by name (currency list), then 1792 / 1901, then `GetHonorCurrency`. Measured honor matched the scoreboard's Honor column in tests.
-- **Marks of honor are bag items**: WSG 20558, AB 20559, AV 20560, Darkspear Islands 274895. Counted from `GetItemCount(id, true)` deltas (bags and bank). A win gives 3, a loss 1 (settings).
+- **Marks of honor are bag items**: WSG 20558, AB 20559, AV 20560, Darkspear Islands 274895. Marks per match are not counted: they follow the result (`ns.MatchMarks`: win = `marksWin` 3, loss = `marksLoss` 1, from the settings). 1.0.0 counted `GetItemCount` deltas, and the count jumps at loading screens (a WSG loss got the whole bag of all four marks); DB version 3 dropped those counts. `GetItemCount(id, true)` is still read for the marks you hold (planner).
 - **Battlegrounds** by instance ID in `Core.lua` (`BG_BY_INSTANCE`): WSG 489 / 2106, AB 529 / 2107, AV 30, Darkspear Islands 2997, EotS 566 / 968.
 - **Honor cap** 25,000.
 - **PvP rank** via `UnitPVPRank` + `GetPVPRankInfo`; not verified in game yet.
+- **Queue time**: `GetBattlefieldStatus` / `GetBattlefieldTimeWaited` per slot, read every tick (2 s) for at least 3 slots (`ns.QueueSlots`). The earliest join among the waiting slots goes to `DB.wait` { since, at } on every scan, apart from the slots: 1.0.0 and the first fix kept it only in the slot entries and logged no queue (a slot stayed "queued" for hours, and a match entered with no slot holding a join time; likely the slots read as free at the loading screen, not confirmed). Queue = entering − the later of `DB.wait.since` (seen within 10 min) and leaving the last battleground. `DB.qlog` keeps the last 40 queue states and the queue each match got; `/bgf debug` prints them. Works in game since 1.0.1. Battleground Map Forever reads the same API (live timer bar only, no history).
 - **UI text is English**: WoW fonts may not render every accented character.
 - No libraries; Lua 5.1 (no `goto`, `//`, bit operators).
 

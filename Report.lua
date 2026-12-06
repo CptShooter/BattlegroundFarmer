@@ -128,14 +128,10 @@ end
 ns.Collect = Collect
 ns.Avg, ns.PerHour = Avg, PerHour
 
--- marks a match gave, e.g. "3 WSG"
+-- marks a match gave, e.g. "3 WSG" (from the result)
 function ns.MarksText(m)
-    if type(m.marks) ~= "table" then return nil end
-    local parts = {}
-    for _, bg in ipairs(ns.BG_ORDER) do
-        if (m.marks[bg] or 0) > 0 then parts[#parts + 1] = m.marks[bg] .. " " .. bg end
-    end
-    return #parts > 0 and table.concat(parts, " ") or nil
+    local bg, n = ns.MatchMarks(m)
+    return (n and n > 0) and (n .. " " .. bg) or nil
 end
 
 -- ---------- chat summary ----------
@@ -208,7 +204,7 @@ function ns.BuildReport(full)
     line("- honor_total: honor measured from the honor currency while in the battleground and up to 60 s after leaving. Empty when it was not measured (imported rows).")
     line("- honor_during: gained before the match ended (kills, objectives). honor_end: at the end of the match (win/loss bonus). honor_after_leave: within 60 s after leaving. honor_total = during + end + after_leave.")
     line("- honor_scoreboard: the scoreboard's Honor column for you (what the game shows at the end).")
-    line("- queue_sec: from joining the queue to the queue pop. in_bg_sec: from entering to leaving. match_sec: the match length the server reports.")
+    line("- queue_sec: from joining the queue (or leaving the last battleground, when that was later) to entering this one. in_bg_sec: from entering to leaving. match_sec: the match length the server reports.")
     line("- late_join: you entered a match that was already running (instance older than 150 s on entry).")
     line("- result: W win, L loss, D draw, left = left before the end.")
     line("- source BMF: imported from Battleground Map Forever's match history (scoreboard numbers only, no measured honor, no queue time).")
@@ -288,7 +284,7 @@ function ns.BuildReport(full)
         local tail = 21 + maxStats * 2
         cells[tail + 1] = m.team
         cells[tail + 2] = m.enemy
-        cells[tail + 3] = ns.MarksText(m) or (m.marksTracked and "0" or nil)
+        cells[tail + 3] = ns.MarksText(m)
         cells[tail + 4] = m.excluded and "yes" or nil
         cells[tail + 5] = m.imported or m.src or "?"
         row(cells, #head)
@@ -533,9 +529,8 @@ local function Debug()
             N((m.hDuring or 0) + (m.hEnd or 0)), N(m.hDuring), N(m.hEnd), m.sb and "yes" or "not yet"))
     end
     -- queues: what the client says and what the addon keeps
-    if GetMaxBattlefieldID and GetBattlefieldStatus then
-        local okM, max = pcall(GetMaxBattlefieldID)
-        max = okM and Num(max) or 0
+    if GetBattlefieldStatus then
+        local max, reported = ns.QueueSlots()
         local parts = {}
         for i = 1, max do
             local okS, status, mapName = pcall(GetBattlefieldStatus, i)
@@ -548,11 +543,22 @@ local function Debug()
             parts[#parts + 1] = string.format("%d=%s %s waited %s", i, okS and (Str(status) or "?") or "error",
                 okS and Str(mapName) or "", waited)
         end
-        Say(string.format("queues (%d slots): %s", max, #parts > 0 and table.concat(parts, "; ") or "none"))
+        Say(string.format("queues (%d slots read, client says %s): %s", max, N(reported), #parts > 0 and table.concat(parts, "; ") or "none"))
     end
     for i, q in pairs(DB.queues or {}) do
-        Say(string.format("  kept %s: %s, since %s%s", tostring(i), tostring(q.status), q.since and date("%H:%M:%S", q.since) or "-",
-            q.used and ", used" or ""))
+        Say(string.format("  kept %s: %s %s, since %s%s%s", tostring(i), tostring(q.status), q.map or "", q.since and date("%H:%M:%S", q.since) or "-",
+            q.confirmAt and (", popped " .. date("%H:%M:%S", q.confirmAt)) or "", ""))
+    end
+    local w = DB.wait
+    Say("waiting: " .. ((w and w.since) and string.format("since %s, last seen %s", date("%H:%M:%S", w.since), date("%H:%M:%S", w.at)) or "never seen"))
+    local log = DB.qlog or {}
+    if #log > 0 then
+        Say("queue log:")
+        for i = math.max(1, #log - 14), #log do
+            local e = log[i]
+            Say(string.format("  %s slot %s: %s%s%s%s", date("%H:%M:%S", e.t), tostring(e.slot), tostring(e.status),
+                e.map and (" " .. e.map) or "", e.waited and (" " .. Clock(e.waited)) or "", e.note and (" (" .. e.note .. ")") or ""))
+        end
     end
     Say(string.format("%d matches logged; outside battlegrounds: +%s / -%s", #DB.matches, N(DB.outside.gained), N(DB.outside.spent)))
 end

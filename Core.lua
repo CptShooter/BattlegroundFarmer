@@ -249,7 +249,9 @@ local function ChatHonor(msg)
     if not ns.honorReadable then AddHonor(amount, "chat") end
 end
 
--- ---------- marks of honor (items) gained per match ----------
+-- ---------- marks of honor ----------
+-- Fixed per result, from the settings (WoW Forever: a win gives 3 of the battleground's
+-- mark, a loss 1). Item counts are read only for the marks you hold (farm planner).
 
 local MARK_BG = { [20558] = "WSG", [20559] = "AB", [20560] = "AV", [274895] = "DS" }
 local BG_MARK = { WSG = 20558, AB = 20559, AV = 20560, DS = 274895 }
@@ -264,80 +266,112 @@ local function ItemCount(id)
 end
 ns.ItemCount = ItemCount
 
--- new marks belong to the match we are in, or the one just left
-local function CheckMarks()
-    if not DB then return end
-    if type(DB.lastMarks) ~= "table" then DB.lastMarks = {} end
-    local settle = GetTime() < settleUntil
-    for id, bg in pairs(MARK_BG) do
-        local n = ItemCount(id)
-        if n then
-            local last = DB.lastMarks[id]
-            DB.lastMarks[id] = n
-            if last and not settle and n > last then
-                local m = DB.active
-                if not m then
-                    local l = DB.matches[#DB.matches]
-                    if l and l.leftAt and not l.imported and time() - l.leftAt <= GRACE then m = l end
-                end
-                if m then
-                    if type(m.marks) ~= "table" then m.marks = {} end
-                    m.marks[bg] = (m.marks[bg] or 0) + (n - last)
-                end
-            end
-        end
-    end
+-- the battleground whose marks a match gives and how many (nil: none, e.g. left early)
+function ns.MatchMarks(m)
+    if not (BG_MARK[m.bg] and DB) then return nil end
+    local S = DB.settings
+    if m.result == "W" then return m.bg, S.marksWin end
+    if m.result == "L" or m.result == "D" then return m.bg, S.marksLoss end
+    return nil
 end
 
 -- ---------- queue time ----------
--- DB.queues[index] = { since, confirmAt, activeAt, status, used } in time() seconds
+-- DB.queues[slot] = { map, status, since, confirmAt, activeAt } in time() seconds;
+-- since = when you joined (the client's own wait time, read on every scan).
+-- DB.wait = { since, at }: the earliest join among the queues still waiting, refreshed
+-- on every scan and kept apart from the slots, so slots read as free on the way into
+-- a battleground can't lose it. DB.qlog = the last queue states the client reported
+-- and the queue each match got (/bgf debug).
+
+local QLOG_MAX = 40
+
+local function QLog(e)
+    if type(DB.qlog) ~= "table" then DB.qlog = {} end
+    e.t = time()
+    DB.qlog[#DB.qlog + 1] = e
+    while #DB.qlog > QLOG_MAX do table.remove(DB.qlog, 1) end
+end
+
+-- slots to read and what GetMaxBattlefieldID said: never fewer than 3, so a low
+-- or unreadable count can't hide the queue that pops
+local function QueueSlots()
+    local n
+    if GetMaxBattlefieldID then
+        local ok, v = pcall(GetMaxBattlefieldID)
+        n = ok and Num(v) or nil
+    end
+    return math.max(n or 0, 3), n
+end
+ns.QueueSlots = QueueSlots
+
+local seenStatus = {}   -- slot -> what the client said last, for the log
 
 local function ScanQueues()
-    if not (DB and GetMaxBattlefieldID and GetBattlefieldStatus) then return end
-    local ok, max = pcall(GetMaxBattlefieldID)
-    max = ok and Num(max) or 0
+    if not (DB and GetBattlefieldStatus) then return end
+    local slots, reported = QueueSlots()
     local now = time()
-    for i = 1, max do
-        local okS, status = pcall(GetBattlefieldStatus, i)
-        status = okS and Str(status) or nil
+    for i = 1, slots do
+        local okS, rawStatus, rawMap = pcall(GetBattlefieldStatus, i)
+        local status = okS and Str(rawStatus) or nil
+        local map = okS and Str(rawMap) or nil
         local q = DB.queues[i]
+        local waited
         if status == "queued" then
-            if not q or q.status ~= "queued" then
-                q = { since = now }
+            if not q or q.status ~= "queued" or (q.map and map and q.map ~= map) then
+                q = { since = now, map = map }
                 DB.queues[i] = q
             end
             -- the client's own wait time, read on every scan, so a stale start can't linger
             if GetBattlefieldTimeWaited then
                 local okW, ms = pcall(GetBattlefieldTimeWaited, i)
                 ms = okW and Num(ms) or nil
-                if ms and ms > 0 then q.since = now - math.floor(ms / 1000) end
+                if ms and ms > 0 then
+                    waited = math.floor(ms / 1000)
+                    q.since = now - waited
+                end
             end
-            q.status = "queued"
-        elseif status == "confirm" then
-            if not q then q = {}; DB.queues[i] = q end
-            if q.status ~= "confirm" then q.confirmAt = now end
-            q.status = "confirm"
-        elseif status == "active" then
-            if q and q.status ~= "active" then q.activeAt = now end
-            if q then q.status = "active" end
-        else
+            q.status, q.map = "queued", q.map or map
+        elseif status == "confirm" or status == "active" then
+            if not q then q = { map = map }; DB.queues[i] = q end
+            if q.status ~= status then
+                if status == "confirm" then q.confirmAt = now else q.activeAt = now end
+            end
+            q.status, q.map = status, q.map or map
+        elseif status then
+            DB.queues[i] = nil   -- "none", "error": the slot is free
+        end
+        -- (no readable status: keep what we know)
+        local said = (not okS and "error") or status or (rawStatus == nil and "nil" or "hidden")
+        if seenStatus[i] ~= said and not (seenStatus[i] == nil and said == "none") then
+            QLog({ slot = i, status = said, map = map, waited = waited, max = reported })
+        end
+        seenStatus[i] = said
+    end
+    local earliest
+    for i, q in pairs(DB.queues) do
+        if type(i) ~= "number" or i > slots then
             DB.queues[i] = nil
+        elseif (q.status == "queued" or q.status == "confirm") and q.since and (not earliest or q.since < earliest) then
+            earliest = q.since
         end
     end
+    if earliest then DB.wait = { since = earliest, at = now } end
 end
 
--- the queue that brought us into this battleground
-local function TakeQueue()
+-- When the wait for this battleground began: the earliest join among the queues
+-- seen waiting (up to WAIT_FRESH seconds before entering), or leaving the last
+-- battleground if that was later: time spent in a match is no queue.
+local WAIT_FRESH = 600
+
+local function QueueStart(m)
     ScanQueues()
-    local best
-    for _, q in pairs(DB.queues) do
-        if not q.used and (q.status == "active" or q.status == "confirm") then
-            local at = q.activeAt or q.confirmAt or 0
-            if not best or at > (best.activeAt or best.confirmAt or 0) then best = q end
-        end
-    end
-    if best then best.used = true end
-    return best
+    local w = DB.wait
+    if not (w and w.since and m.t - w.at <= WAIT_FRESH) then return nil, "no wait seen" end
+    local since, how = w.since, "waiting since " .. date("%H:%M:%S", w.since)
+    local last = DB.matches[#DB.matches]
+    local left = last and (last.leftAt or last.endedAt)
+    if left and left > since and left <= m.t then since, how = left, how .. ", from leaving the last" end
+    return since, how
 end
 
 -- ---------- match clock and winner ----------
@@ -526,7 +560,6 @@ end
 
 local function StartMatch()
     CheckHonor()   -- anything before this belongs outside
-    CheckMarks()
     local key, name, iid = BGInfo()
     local _, classToken = UnitClass("player")
     local m = {
@@ -535,13 +568,11 @@ local function StartMatch()
         hDuring = 0, hEnd = 0, hAfter = 0, hChat = 0, hChatN = 0, log = {},
         honorStart = DB.lastHonor, runAtEntry = InstanceRunSec(), lastSeen = time(),
         idleWinner = WinnerIndex(),
-        marks = {}, marksTracked = ItemCount(20558) ~= nil or nil,
     }
-    local q = TakeQueue()
-    if q and q.since then
-        m.queueSec = math.max(0, (q.confirmAt or q.activeAt or m.t) - q.since)
-        m.toEnterSec = math.max(0, m.t - q.since)
-    end
+    -- queue: from joining (or leaving the last battleground) to entering this one
+    local since, how = QueueStart(m)
+    if since then m.queueSec = math.max(0, m.t - since) end
+    QLog({ slot = "-", status = "entered", map = name, waited = m.queueSec, note = how })
     DB.active = m
     RequestScore()
     Say("logging " .. (BG_NAMES[key] or name or "this battleground") .. ".")
@@ -616,9 +647,8 @@ local function Tick()
     if not DB then return end
     tickN = tickN + 1
     CheckHonor()
-    CheckMarks()
     if ns.OnTick then ns.OnTick() end
-    if tickN % 3 == 0 then ScanQueues() end   -- queue pops even if a status event was missed
+    ScanQueues()   -- queue pops even if a status event was missed
     local m = DB.active
     if not m then return end
     m.lastSeen = time()
@@ -646,8 +676,14 @@ end
 local function InitDB()
     if type(BattlegroundFarmerDB) ~= "table" then BattlegroundFarmerDB = {} end
     DB = BattlegroundFarmerDB
-    DB.version = 1
     if type(DB.matches) ~= "table" then DB.matches = {} end
+    if (DB.version or 1) < 3 then
+        -- 1.0.0 counted marks from bag deltas (and could count the whole bag); marks
+        -- now follow the result, the old counts go
+        for _, m in ipairs(DB.matches) do m.marks, m.marksTracked, m.markLog = nil, nil, nil end
+        DB.lastMarks = nil
+    end
+    DB.version = 3
     if type(DB.queues) ~= "table" then DB.queues = {} end
     if type(DB.outside) ~= "table" then DB.outside = {} end
     local o = DB.outside
@@ -673,7 +709,7 @@ local ev = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT",
     "UPDATE_BATTLEFIELD_STATUS", "UPDATE_BATTLEFIELD_SCORE", "PVP_MATCH_COMPLETE",
     "CURRENCY_DISPLAY_UPDATE", "HONOR_CURRENCY_UPDATE", "CHAT_MSG_COMBAT_HONOR_GAIN",
-    "PLAYER_PVP_KILLS_CHANGED", "BAG_UPDATE_DELAYED" }) do
+    "PLAYER_PVP_KILLS_CHANGED" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 
@@ -719,8 +755,6 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     elseif event == "CHAT_MSG_COMBAT_HONOR_GAIN" then
         ChatHonor(a1)
         CheckHonor()
-    elseif event == "BAG_UPDATE_DELAYED" then
-        CheckMarks()
     else   -- HONOR_CURRENCY_UPDATE, PLAYER_PVP_KILLS_CHANGED
         CheckHonor()
     end
