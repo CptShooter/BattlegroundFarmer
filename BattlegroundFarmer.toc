@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: Battleground Farmer
+## Notes: Battleground stats and a PvP gear farm planner: logs every match (result, scoreboard, length, queue, honor and marks) and estimates how many matches the set still takes. /bgf
+## Author: cptshooter12
+## Version: @project-version@
+## OptionalDeps: BattlegroundMapForever
+## SavedVariablesPerCharacter: BattlegroundFarmerDB
+## IconTexture: Interface\Icons\INV_BannerPVP_02
+## X-License: MIT
+## X-Category: PvP
+## DefaultState: Enabled
+Core.lua
+Gear.lua
+Model.lua
+Planner.lua
+Report.lua
+UI.lua
