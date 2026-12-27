@@ -11,6 +11,7 @@
 ## DefaultState: Enabled
 ## X-Curse-Project-ID: 1856277
 Core.lua
+CallToArms.lua
 Gear.lua
 Model.lua
 Planner.lua

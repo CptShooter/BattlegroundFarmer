@@ -32,7 +32,7 @@ end
 function ns.PrintMatch(m)
     local res = m.result or "?"
     local color = res == "W" and "|cff55ff55" or (res == "L" and "|cffff5555" or "|cffaaaaaa")
-    local parts = { BGLabel(m), color .. (RESULT_TEXT[res] or res) .. "|r", Clock(m.matchSec or m.inBgSec) }
+    local parts = { BGLabel(m) .. (m.cta and " |cffffc740(Call to Arms)|r" or ""), color .. (RESULT_TEXT[res] or res) .. "|r", Clock(m.matchSec or m.inBgSec) }
     if m.sb then
         parts[#parts + 1] = string.format("KB %s, HK %s, deaths %s", N(m.sb.kb), N(m.sb.hk), N(m.sb.d))
     end
@@ -209,6 +209,7 @@ function ns.BuildReport(full)
     line("- result: W win, L loss, D draw, left = left before the end.")
     line("- source BMF: imported from Battleground Map Forever's match history (scoreboard numbers only, no measured honor, no queue time).")
     line("- marks: marks of honor that came in during the match or within 60 s after it, per battleground (empty: not counted).")
+    line("- call_to_arms: the battleground was that week's Call to Arms battleground (bonus honor). Matches logged before addon 1.1.0 are marked from the known rotation.")
     line("- excluded: you took the match out of the statistics in the addon (still listed here, not counted above).")
     line("")
 
@@ -265,6 +266,7 @@ function ns.BuildReport(full)
     head[#head + 1] = "marks"
     head[#head + 1] = "excluded"
     head[#head + 1] = "source"
+    head[#head + 1] = "call_to_arms"
     row(head)
     for i, m in ipairs(DB.matches) do
         local measured = ns.Total(m) ~= nil
@@ -287,6 +289,7 @@ function ns.BuildReport(full)
         cells[tail + 3] = ns.MarksText(m)
         cells[tail + 4] = m.excluded and "yes" or nil
         cells[tail + 5] = m.imported or m.src or "?"
+        cells[tail + 6] = m.cta and "yes" or nil
         row(cells, #head)
     end
 
@@ -471,6 +474,7 @@ function ns.ImportBMF(silent)
                 end
                 m.team, m.enemy = team, enemy
             end
+            ns.TagCTA(m)
             local side = m.side or m.faction
             if m.winner == "Draw" then m.result = "D"
             elseif m.winner and side then m.result = (m.winner == side) and "W" or "L"
@@ -528,6 +532,7 @@ local function Debug()
             BG_NAMES[m.bg] or m.bgName or "?", Clock(time() - (m.t or time())),
             N((m.hDuring or 0) + (m.hEnd or 0)), N(m.hDuring), N(m.hEnd), m.sb and "yes" or "not yet"))
     end
+    Say(ns.CTADebug())
     -- queues: what the client says and what the addon keeps
     if GetBattlefieldStatus then
         local max, reported = ns.QueueSlots()

@@ -2,6 +2,12 @@
 
 All notable changes to this project. Dates in YYYY-MM-DD.
 
+## [1.1.0] — 2026-12-27
+
+### Added
+- **Call to Arms**: the addon knows the battleground of the week (from the client's battleground list or calendar, else the known rotation: Darkspear Islands, Arathi Basin, Warsong Gulch) and shows it in the window header.
+- Matches played in Call to Arms carry a war horn icon in the match list and tooltip, and a note in the chat line and the report. Matches already logged are marked from the rotation; click a match to correct it.
+
 ## [1.0.1] — 2026-12-07
 
 ### Fixed

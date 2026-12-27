@@ -385,11 +385,14 @@ end
 -- ======================================================================
 
 local MCOLS = {
-    { "Date", 10, 86, "LEFT" }, { "Battleground", 100, 130, "LEFT" }, { "Result", 236, 50, "LEFT" },
+    { "Date", 10, 72, "LEFT" }, { "Battleground", 84, 150, "LEFT" }, { "Result", 236, 50, "LEFT" },
     { "Length", 290, 52, "RIGHT" }, { "KB", 348, 34, "RIGHT" }, { "HK", 386, 34, "RIGHT" }, { "Deaths", 424, 46, "RIGHT" },
     { "Honor", 476, 64, "RIGHT" }, { "Honor / h", 546, 64, "RIGHT" }, { "During / end", 616, 96, "RIGHT" },
     { "Marks", 718, 90, "RIGHT" }, { "Queue", 814, 60, "RIGHT" },
 }
+
+-- the mark of a Call to Arms match: a war horn (icon border cut off)
+local CTA_ICON = "|TInterface\\Icons\\INV_Misc_Horn_01:14:14:0:0:64:64:5:59:5:59|t"
 
 local function MatchHonorText(m)
     local total = ns.Total(m)
@@ -415,6 +418,7 @@ local function MatchTooltip(self)
     local function Row(l, r)
         if r ~= nil and r ~= "" and r ~= "-" then GameTooltip:AddDoubleLine(l, r, 0.62, 0.62, 0.68, 1, 1, 1) end
     end
+    if m.cta then GameTooltip:AddLine(CTA_ICON .. " Call to Arms: honor raised by the weekly bonus", C.accent[1], C.accent[2], C.accent[3]) end
     Row("Match length", m.matchSec and Clock(m.matchSec))
     Row("Time in the battleground", m.inBgSec and Clock(m.inBgSec))
     Row("Queue", m.queueSec and Clock(m.queueSec))
@@ -462,6 +466,10 @@ local function MatchMenu(m)
     end }
     if m.result ~= "W" then items[#items + 1] = { "Set result: win", function() m.result = "W"; m.edited = true; Refresh() end } end
     if m.result ~= "L" then items[#items + 1] = { "Set result: loss", function() m.result = "L"; m.edited = true; Refresh() end } end
+    items[#items + 1] = { m.cta and "Not a Call to Arms match" or "Mark as Call to Arms", function()
+        m.cta = (not m.cta) or nil
+        Refresh()
+    end }
     items[#items + 1] = { "Delete this match", function()
         Confirm(string.format("Delete the %s match of %s?\nThis cannot be undone.", BG_NAMES[m.bg] or m.bgName or "?",
             date("%d.%m %H:%M", m.t or 0)), function()
@@ -553,12 +561,16 @@ local function BuildMatches(page)
     end, function(r, m, index)
         local res = m.result or "?"
         local rc = res == "W" and C.win or (res == "L" and C.loss or C.muted)
-        r.bg:SetColorTexture(1, 1, 1, index % 2 == 0 and 0.025 or 0)
+        if m.cta then
+            r.bg:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.07)
+        else
+            r.bg:SetColorTexture(1, 1, 1, index % 2 == 0 and 0.025 or 0)
+        end
         r.stripe:SetColorTexture(rc[1], rc[2], rc[3], 0.9)
         local sb = m.sb or {}
         local c = r.cells
         c[1]:SetText(date("%d.%m %H:%M", m.t or 0))
-        c[2]:SetText(BG_NAMES[m.bg] or m.bgName or "?")
+        c[2]:SetText((BG_NAMES[m.bg] or m.bgName or "?") .. (m.cta and ("  " .. CTA_ICON) or ""))
         c[3]:SetText(RESULT[res] or res)
         c[3]:SetTextColor(rc[1], rc[2], rc[3])
         c[4]:SetText(Clock(m.matchSec or m.inBgSec))
@@ -630,8 +642,8 @@ local function RefreshMatches(page)
     page.empty:SetText(#data == 0 and "No battlegrounds logged yet.\nEvery battleground you play from now on shows up here." or "")
     local excluded = 0
     for _, m in ipairs(data) do if m.excluded then excluded = excluded + 1 end end
-    page.footer:SetText(string.format("%d matches%s  ·  logging since %s  ·  click a match for options",
-        #data, excluded > 0 and (" (" .. excluded .. " left out)") or "", date("%d.%m.%Y", ns.DB.since or time())))
+    page.footer:SetText(string.format("%d matches%s  ·  logging since %s  ·  %s = Call to Arms, raised honor  ·  click a match for options",
+        #data, excluded > 0 and (" (" .. excluded .. " left out)") or "", date("%d.%m.%Y", ns.DB.since or time()), CTA_ICON))
 end
 
 -- ======================================================================
@@ -1442,8 +1454,9 @@ local function RefreshHeader()
     W.honorSub:SetText("honor  ·  cap " .. Fmt(ns.HONOR_CAP))
     W.honorIcon:SetTexture(HonorIcon())
     local _, className = UnitClass("player")
-    W.sub:SetText(string.format("%s  ·  %s %s", Str(UnitName("player")) or "?", Str(UnitFactionGroup("player")) or "",
-        Str(className) or ""))
+    local cta = ns.CurrentCTA()
+    W.sub:SetText(string.format("%s  ·  %s %s%s", Str(UnitName("player")) or "?", Str(UnitFactionGroup("player")) or "",
+        Str(className) or "", cta and ("  ·  " .. CTA_ICON .. " " .. Hex(C.accent) .. "Call to Arms: " .. (BG_NAMES[cta] or cta) .. "|r") or ""))
 end
 
 function Refresh()

@@ -13,6 +13,7 @@ A World of Warcraft **Forever** addon for farming the PvP set. It logs every bat
 - **Honor measured from the honor currency**, split into what came during the match, at its end and right after leaving, so you see what kills and the win/loss bonus are each worth
 - **Marks of honor** per match: 3 for a win, 1 for a loss (changeable in Settings)
 - **Battlegrounds tab**: honor per hour and marks per hour of every battleground at a win rate you pick (all wins, your own, 50 / 50, all losses), next to your own win and loss averages
+- **Call to Arms**: the week's bonus battleground is shown in the window, and matches played in it carry a war horn icon in the list, as their honor was raised
 - **Farm planner**: pick the rare (blue) or epic (purple) set of your class, plus trinket, cloak, necklace and weapons
   - pieces you own are found on you, in your bags and in your bank (an epic piece also counts its rare piece and upgrade); you can override any of them by hand
   - honor and marks still needed, then matches per battleground and hours of play, for every win rate

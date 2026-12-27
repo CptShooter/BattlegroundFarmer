@@ -83,7 +83,7 @@ local BG_BY_INSTANCE = {
 }
 local BG_BY_NAME = {}
 for key, name in pairs(BG_NAMES) do BG_BY_NAME[string.lower(name)] = key end
-ns.BG_NAMES = BG_NAMES
+ns.BG_NAMES, ns.BG_BY_INSTANCE, ns.BG_BY_NAME = BG_NAMES, BG_BY_INSTANCE, BG_BY_NAME
 
 local function InPvPInstance()
     local ok, inInst, kind = pcall(IsInInstance)
@@ -573,9 +573,10 @@ local function StartMatch()
     local since, how = QueueStart(m)
     if since then m.queueSec = math.max(0, m.t - since) end
     QLog({ slot = "-", status = "entered", map = name, waited = m.queueSec, note = how })
+    ns.TagCTA(m, true)
     DB.active = m
     RequestScore()
-    Say("logging " .. (BG_NAMES[key] or name or "this battleground") .. ".")
+    Say("logging " .. (BG_NAMES[key] or name or "this battleground") .. (m.cta and " (Call to Arms)" or "") .. ".")
 end
 
 -- offline: logged out inside and back in elsewhere; the match ended when last seen
@@ -654,7 +655,10 @@ local function Tick()
     m.lastSeen = time()
     if m.bg == "?" then
         local key, name, iid = BGInfo()
-        if key ~= "?" then m.bg, m.bgName, m.iid = key, name, iid end
+        if key ~= "?" then
+            m.bg, m.bgName, m.iid = key, name, iid
+            ns.TagCTA(m, true)
+        end
     end
     -- the instance clock may be unknown right on entry: how old it was then
     if m.runAtEntry == nil and not m.endedAt then
@@ -683,7 +687,12 @@ local function InitDB()
         for _, m in ipairs(DB.matches) do m.marks, m.marksTracked, m.markLog = nil, nil, nil end
         DB.lastMarks = nil
     end
-    DB.version = 3
+    if (DB.version or 1) < 4 then
+        -- Call to Arms is noted per match since version 4; older ones get it from the rotation
+        for _, m in ipairs(DB.matches) do ns.TagCTA(m) end
+        if DB.active then ns.TagCTA(DB.active) end
+    end
+    DB.version = 4
     if type(DB.queues) ~= "table" then DB.queues = {} end
     if type(DB.outside) ~= "table" then DB.outside = {} end
     local o = DB.outside
